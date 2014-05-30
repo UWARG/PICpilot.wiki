@@ -2,7 +2,7 @@
 
 This site is to document all the functions and required background knowledge about the autopilot system.
 
-1. [Introduction](../Introduction)
+1. [Introduction](./Introduction)
     1. [Setup](../Setup)
     2. [C](../C)
     3. [Programming the Device](../Programming_The_Device)
