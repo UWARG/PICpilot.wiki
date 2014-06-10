@@ -53,14 +53,14 @@ If you don't know how to use Git or you need a reference, [GitImmersion](http://
 
 ####GUI Usage:
 * Make sure you have correctly set your default storage location in the Options menu.
-****Saving Files (Committing and Pushing)****
+**Saving Files (Committing and Pushing)**
 1. Select your Project
 2. Select the files that are supposed to be committed.
 3. Write a commit message, that gives a general overview about each change completed in this update.
 4. Hit "Commit".
 5. Once you are ready to sync the changes, hit the sync button (top of the window).
 
-****Reading Files from the Server (Pulling)****
+**Reading Files from the Server (Pulling)**
 * Simply click the sync button at top of the window.
 
 ####General Syntax (Git Bash):
