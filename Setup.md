@@ -52,7 +52,8 @@ You now need the libraries and compilers, as well as the optional MPLAB X IDE, i
 If you don't know how to use Git or you need a reference, [GitImmersion](http://gitimmersion.com/) is a great website.
 
 ####GUI Usage:
-* Make sure you have correctly set your default storage location in the Options menu.
+* Make sure you have correctly set your default storage location in the Options menu.  
+  
 **Saving Files (Committing and Pushing)**
 1. Select your Project
 2. Select the files that are supposed to be committed.
