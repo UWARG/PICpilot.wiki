@@ -4,7 +4,7 @@ This site is to document all the functions and required background knowledge abo
 
 1. [Introduction](./Introduction)
     1. [Setup](./Setup)
-    2. [C](./C)
+    2. [C](./C_(Programming Language))
     3. [Programming the Device](./Programming_The_Device)
     4. [Autopilot System Overview](./Autopilot_System_Overview)
     5. [Project Files](./Project_Files)
