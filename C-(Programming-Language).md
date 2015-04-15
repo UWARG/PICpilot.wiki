@@ -1,5 +1,3 @@
-# C (Programming Language)
-
 The language being used in this project is C. If you are familiar with C++, the concepts are very similar. C is a low level programming language. This means that it does not have a large amount of "built-in" functionality, therefore learning C is quite straight forward.
 
 The compiler used for this project is listed above. It is a modified version of the GCC Compiler.
