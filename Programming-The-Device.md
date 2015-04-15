@@ -3,9 +3,9 @@ In order to program the device, you must have setup your account according to th
 When using the MPLAB X GUI the process to program the device is as follows:
 
 -
-  1. 1)Ensure the project you wish to program is the main project.
-  2. 2)Connect a cable to the programming port. The pins that should be part of the programming port are MCLR, PGD1, and PGC1.
-  3. 3)Click the "Make and Program Device" button in the top toolbar. Optionally, you can also press the debug button to use the debugging features of MPLAB X.
+  1. Ensure the project you wish to program is the main project.
+  2. Connect a cable to the programming port. The pins that should be part of the programming port are MCLR, PGD1, and PGC1.
+  3. Click the "Make and Program Device" button in the top toolbar. Optionally, you can also press the debug button to use the debugging features of MPLAB X.
 
 When using your own editor and compiling from the command line:
 
