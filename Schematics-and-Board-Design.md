@@ -7,8 +7,7 @@ This board has 2 dspic33fj256710a chips. This is the PCB for the board. This is 
 [image]
 
 1. Microcontroller 1 - Attitude/Communication Manager
-
-
+-
 1. Microcontroller 2 - Path Manager
 
 1. Input PWM
