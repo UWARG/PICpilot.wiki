@@ -22,7 +22,7 @@ In order to transfer data using DMA, both chips must have been initialized. In t
 
 The GPS continuously sends data as soon as it is plugged in. It sends data in the following data format:
 
-    typedef struct \_GPSData {
+    typedef struct _GPSData {
 
         long double latitude;  //8 Bytes
 
@@ -44,15 +44,15 @@ The GPS continuously sends data as soon as it is plugged in. It sends data in th
 
 In order to properly configure this connection the following code is used:
 
-    GPSData gpsData \_\_attribute\_\_((space(dma)));
+    GPSData gpsData __attribute__((space(dma)));
 
-    /\*
+    /*
 
-     \*
+     *
 
-     \*/
+     */
 
-    void \_\_attribute\_\_((\_\_interrupt\_\_, no\_auto\_psv)) \_DMA2Interrupt(void){
+    void __attribute__((__interrupt__, no_auto_psv)) _DMA2Interrupt(void){
 
         newGPSDataAvailable = 1;
 
@@ -60,7 +60,7 @@ In order to properly configure this connection the following code is used:
 
     }
 
-    void init\_DMA2(){
+    void init_DMA2(){
 
         IFS1bits.DMA2IF = 0;
 
@@ -74,7 +74,7 @@ In order to properly configure this connection the following code is used:
 
         DMA2CONbits.SIZE = 1; //Transfer bytes (8 bits)
 
-        DMA2STA = \_\_builtin\_dmaoffset(&gpsData); //Primary Transfer Buffer
+        DMA2STA = __builtin_dmaoffset(&gpsData); //Primary Transfer Buffer
 
         DMA2PAD = (volatile unsigned int) &SPI2BUF; //Peripheral Address
 
@@ -104,7 +104,7 @@ On the other hand, the setup between the PM chip and the AM chip is slightly dif
 
 The data being sent to the PM chip from the AM chip is in the form of:
 
-    typedef struct \_AMData {
+    typedef struct _AMData {
 
         WaypointWrapper waypoint;
 
@@ -122,7 +122,7 @@ The data being sent to the PM chip from the AM chip is in the form of:
 
 Vice-versa, the data being sent to the AM chip from the PM chip is in the form of:
 
-    typedef struct \_PMData {
+    typedef struct _PMData {
 
         float time;     //4 Bytes   -  hhmmss.ssss
 
@@ -134,11 +134,11 @@ Vice-versa, the data being sent to the AM chip from the PM chip is in the form o
 
         float altitude;
 
-        int sp\_Altitude; // Meters
+        int sp_Altitude; // Meters
 
         int heading;  //Degrees
 
-        int sp\_Heading; //Degrees
+        int sp_Heading; //Degrees
 
         char satellites;    //1 Byte
 
@@ -152,9 +152,9 @@ Vice-versa, the data being sent to the AM chip from the PM chip is in the form o
 
 The initialization process is extremely similar for both chips (PM and AM). Each chip requires a DMA channel to read the incoming data, as well as to write the outgoing data. As a result, both the AM chip and the PM chip have the same setup with a few different variables names:
 
-    void \_\_attribute\_\_((\_\_interrupt\_\_, no\_auto\_psv)) \_DMA0Interrupt(void){
+    void __attribute__((__interrupt__, no_auto_psv)) _DMA0Interrupt(void){
 
-    #if !PATH\_MANAGER
+    #if !PATH_MANAGER
 
         if (!transmitInitialized){
 
@@ -174,104 +174,104 @@ The initialization process is extremely similar for both chips (PM and AM). Each
 
     }
 
-void \_\_attribute\_\_((\_\_interrupt\_\_, no\_auto\_psv)) \_DMA1Interrupt(void){
+    void __attribute__((__interrupt__, no_auto_psv)) _DMA1Interrupt(void){
 
-    IFS0bits.DMA1IF = 0;// Clear the DMA0 Interrupt Flag
+        IFS0bits.DMA1IF = 0;// Clear the DMA0 Interrupt Flag
 
-}
+    }
 
-void init\_DMA0(){
+    void init_DMA0(){
 
-    IFS0bits.DMA0IF = 0;
+        IFS0bits.DMA0IF = 0;
 
-    IEC0bits.DMA0IE = 1;
+        IEC0bits.DMA0IE = 1;
 
-    IPC1bits.DMA0IP = 7; //Highest Priority
+        IPC1bits.DMA0IP = 7; //Highest Priority
 
-    DMACS0 = 0; //Clear any IO error flags
+        DMACS0 = 0; //Clear any IO error flags
 
-    DMA0CONbits.DIR = 0; //Transfer from SPI to DSPRAM
+        DMA0CONbits.DIR = 0; //Transfer from SPI to DSPRAM
 
-    DMA0CONbits.AMODE = 0b00; //With post increment mode
+        DMA0CONbits.AMODE = 0b00; //With post increment mode
 
-    DMA0CONbits.MODE = 0b00; //Transfer continuously
+        DMA0CONbits.MODE = 0b00; //Transfer continuously
 
-    DMA0CONbits.SIZE = 0; //Transfer words (16 bits)
+        DMA0CONbits.SIZE = 0; //Transfer words (16 bits)
+ 
+    #if PATH_MANAGER
 
-#if PATH\_MANAGER
+        DMA0STA = __builtin_dmaoffset(&amData); //Primary Transfer Buffer
 
-    DMA0STA = \_\_builtin\_dmaoffset(&amData); //Primary Transfer Buffer
+    #else
 
-#else
+        DMA0STA = __builtin_dmaoffset(&pmData); //Primary Transfer Buffer
 
-    DMA0STA = \_\_builtin\_dmaoffset(&pmData); //Primary Transfer Buffer
+    #endif
 
-#endif
+        DMA0PAD = (volatile unsigned int) &SPI1BUF; //Peripheral Address
 
-    DMA0PAD = (volatile unsigned int) &SPI1BUF; //Peripheral Address
+        DMA0CNT = PATH_MANAGER?(sizeof(AMData)/2 + sizeof(AMData) % 2 - 1):(sizeof(PMData)/2 + sizeof(PMData) % 2 - 1); //+1 for checksum //DMA Transfer Count Length
 
-    DMA0CNT = PATH\_MANAGER?(sizeof(AMData)/2 + sizeof(AMData) % 2 - 1):(sizeof(PMData)/2 + sizeof(PMData) % 2 - 1); //+1 for checksum //DMA Transfer Count Length
+        DMA0REQ = 0x000A;//0b0100001; //IRQ code for SPI1
 
-    DMA0REQ = 0x000A;//0b0100001; //IRQ code for SPI1
+        DMA0CONbits.CHEN = 1; //Enable the channel
 
-    DMA0CONbits.CHEN = 1; //Enable the channel
+    }
 
-}
+    void init_DMA1(){
 
-void init\_DMA1(){
+        IFS0bits.DMA1IF = 0;
 
-    IFS0bits.DMA1IF = 0;
+        IEC0bits.DMA1IE = 1;
 
-    IEC0bits.DMA1IE = 1;
+        IPC3bits.DMA1IP = 7;
 
-    IPC3bits.DMA1IP = 7;
+        DMACS1 = 0; //Clear any IO error flags
 
-    DMACS1 = 0; //Clear any IO error flags
+        DMA1CONbits.DIR = 1; //Transfer from DSPRAM to SPI
 
-    DMA1CONbits.DIR = 1; //Transfer from DSPRAM to SPI
+        DMA1CONbits.AMODE = 0b00; //Without post increment mode
 
-    DMA1CONbits.AMODE = 0b00; //Without post increment mode
+        DMA1CONbits.MODE = 0b00; //Transfer continuously, ping ponging between buffers
 
-    DMA1CONbits.MODE = 0b00; //Transfer continuously, ping ponging between buffers
+        DMA1CONbits.SIZE = 0; //Transfer words (16 bits)
 
-    DMA1CONbits.SIZE = 0; //Transfer words (16 bits)
+    #if PATH_MANAGER
 
-#if PATH\_MANAGER
+        DMA1STA = __builtin_dmaoffset(&pmData); //Primary Transfer Buffer
 
-    DMA1STA = \_\_builtin\_dmaoffset(&pmData); //Primary Transfer Buffer
+    #else
 
-#else
+        DMA1STA = __builtin_dmaoffset(&amData); //Primary Transfer Buffer
 
-    DMA1STA = \_\_builtin\_dmaoffset(&amData); //Primary Transfer Buffer
+    #endif
 
-#endif
+        DMA1PAD = (volatile unsigned int) &SPI1BUF; //Peripheral Address
 
-    DMA1PAD = (volatile unsigned int) &SPI1BUF; //Peripheral Address
+        DMA1CNT = PATH_MANAGER?(sizeof(PMData)/2 + sizeof(PMData) % 2 - 1):(sizeof(AMData)/2 + sizeof(AMData) % 2 - 1); //+1 for checksum //DMA Transfer Count Length
 
-    DMA1CNT = PATH\_MANAGER?(sizeof(PMData)/2 + sizeof(PMData) % 2 - 1):(sizeof(AMData)/2 + sizeof(AMData) % 2 - 1); //+1 for checksum //DMA Transfer Count Length
+        DMA1REQ = 0x000A;//0b0100001; //IRQ code for SPI1
 
-    DMA1REQ = 0x000A;//0b0100001; //IRQ code for SPI1
+        DMA1CONbits.CHEN = 1; //Enable the channel
 
-    DMA1CONbits.CHEN = 1; //Enable the channel
-
-}
+    }
 
 The above code is very similar to the first example with the GPS. The differences include the direction of data transfer, the buffer variables, the IRQ codes, as well as the 16 bit mode interfacing.
 
 Also, in order to initialize transfer, the SPI master must send the first packet. This is evident in the DMA0 interrupt routine:
 
-#if !PATH\_MANAGER
+    #if !PATH\_MANAGER
 
-    if (!transmitInitialized){
+        if (!transmitInitialized){
 
-        transmitInitialized = 1;
+            transmitInitialized = 1;
 
-        DMA1REQbits.FORCE = 1;
+            DMA1REQbits.FORCE = 1;
 
-    while (DMA1REQbits.FORCE == 1);
+        while (DMA1REQbits.FORCE == 1);
 
-    }
+        }
 
-#endif
+     #endif
 
 A DMA request is forced by setting the DMA1REQbits.FORCE bit to 1. The following sets of data do not need to be forced, they happen automatically (since continuous mode was enabled).
