@@ -10,7 +10,7 @@ The letters "PID" stand for:
 
 PI systems are usually more common than PID systems. Nonetheless, a common PID system would look like this:
 
- [Image]
+![A common PID Loop](http://i.imgur.com/9J12pgG.png)
 
  _A common PID control loop_
 
@@ -44,11 +44,11 @@ Note that abrupt changes would affect the derivative term, gradual drift would a
 
 The PID model used in the PICpilot is slightly different. Some modules are rearranged, and a hierarchy of PID loops is present.
 
-### Rate Control
+## Rate Control
 
 Rate control is the basis of most aerial aircraft. The flaps on the wings of a plane control the rate at which it turns or rotates, but not the actual angle of the aircraft. For instance, if the flaps on a fixed wing aircraft were fully deflected, the aircraft would continuously spin out of control. It will not stop at a certain angle. In that sense, you control the _rate of angular rotation_, also known as the derivative. Likewise, the sensors on the aircraft (gyroscopes), measure the rate of rotation (derivative). This provides an interesting PID system. This PID loop only contains the derivative term. Hence the name "rate control".  The rate control diagram looks like this:
 
-[Image]
+![Rate Control PID loop](http://i.imgur.com/mX1H9wo.png)
 
 _Rate control PID loop_
 
@@ -58,7 +58,7 @@ Control Signal = (dx – dy) \* Kd
 
 Control Signal = de \* Kd
 
-### Rate Control - In The Code
+## Rate Control - In The Code
 
 Rate Control takes place at the end of the program execution cycle. The code responsible for this can be found in the _AttitudeManager.c _and _OrientationControl.c _files. The function that completes the calculation is called:
 
@@ -66,7 +66,7 @@ int controlSignal(float setpoint, float output, unsigned char type)
 
 This function is responsible for the angular rates of the plane. It contains the differential equations that are part of the PID control system. It calculates the derivative term of the control signal. The setpoint (target value required by the system) and the output (current state of the system) are both inputs to this function in terms of angles (deg/s or rad/s). The units depend on the value of SERVO\_SCALE\_FACTOR which can be changed for various units. The original value was degrees per second.
 
-### Angular Control
+## Angular Control
 
 Once the roll, pitch, and yaw of the aircraft are empirically controlled (using the rate control code), the roll, pitch, and yaw can then be controlled in terms of angles. In other words, this PI controller allows the aircraft to be commanded to maintain a certain angle in the air, such as a 30 degree bank angle. This allows the aircraft to be controlled by the autopilot to turn, as well as alter its altitude.
 
@@ -74,7 +74,7 @@ An Inertial Measurement Unit (IMU) provides the sensory information required to 
 
 The resulting angular control PI loop incorporates the rate control loop from the section above. The angular control diagram looks like this:
 
-[Image]
+![Angular Control PID Loop](http://i.imgur.com/m1VRtS8.png)
 
 _Angular Control PID Loop_
 
@@ -84,7 +84,7 @@ dx(t) = (r – y) \* Kp + Ki \* integral(r-y,dt)
 
 dx(t) = e \* Kp + Ki \* integral(e,dt)
 
-### Angular Control – In The Code
+## Angular Control – In The Code
 
 Angular control code takes place right before the rate control portion of the code. The code responsible for this can be found in the _AttitudeManager.c _and _OrientationControl.c _files. The function responsible for these calculations is called:
 
@@ -92,7 +92,7 @@ int controlSignalAngles(float setpoint, float output, unsigned char type, float 
 
 This function is responsible for the orientation of the plane. It contains the equations that model a PID control system. It calculates the proportional and integral term of the control signal. The setpoint (target value required by the system) and the output (current state of the system) are both inputs to this function in terms of angles (deg or rad), where the units depend on the value of SERVO\_SCALE\_FACTOR\_ANGLES which can be changed for various units.
 
-### Heading Control
+## Heading Control
 
 Once rudimentary control of the aircraft is attained using the angular control loop and the rate control loop, the position of the aircraft can be controlled. As a result, the next control loop controls the heading of the aircraft. For instance, the plane can be directed at a 30 degree magnetic heading, and it will maintain that heading for as long as is required.
 
@@ -100,7 +100,7 @@ The measurements come from an external GPS sensor. The sensor measurements can a
 
 This control system uses the commonly recognized PID loop structure:
 
-[Image]
+![Heading Control PID Loop](http://i.imgur.com/GF1ZfEg.png)
 
 _Heading Control PID Loop_
 
@@ -110,7 +110,7 @@ r(t) = Kd \* d(h – θ)/dt + (h – θ) \* Kp + Ki \* integral(h – θ,dt)
 
 r(t) = Kd \* de/dt + e \* Kp + Ki \* integral(e,dt)
 
-### Heading Control – In The Code
+## Heading Control – In The Code
 
 Heading control code takes place right before the angular control portion of the code. The code responsible for this can be found in the _AttitudeManager.c _and _OrientationControl.c _files. The function responsible for these calculations is called:
 
@@ -122,7 +122,7 @@ This function completes a comparison between the setpoint and the output, and th
 
 The remainder of the PID control is the same. An integrator, derivative, and proportional term is present.
 
-### Altitude and Throttle Control
+## Altitude and Throttle Control
 
 Altitude and Throttle control are two separate control loops. However, they are highly dependent on one another. For instance, if the throttle is increased, the plane has a natural tendency to gain altitude. Likewise, if the throttle is decreased, the plane has a natural tendency to lose altitude. Likewise, the opposite is true; if the plane gains or losses altitude, the airspeed of the aircraft changes.
 
@@ -130,15 +130,15 @@ Both altitude and throttle control is established by the use of PID loops. Curre
 
 Generally, the throttle control should be regulated using an airspeed sensor, in order to keep the airspeed constant. However, in cases where there is no airspeed sensor (such as in SPIKE), altitude is used directly to calculate both the throttle and the pitch angle (to change the altitude). This directly affects airspeed and altitude, and if properly tuned is quite effective. This is the appropriate PID diagram for a non-airspeed sensor setup:
 
-[Image]
+![Altitude and Throttle Control PID Loop - No airspeed](http://i.imgur.com/0GwtClc.png)
 
 _Altitude and Throttle Control PID Loop – No airspeed sensor_
 
-[Image]
+![ltitude and Throttle Control PID Loop - With airspeed](http://i.imgur.com/pvEm8KO.png)
 
 _Altitude and Throttle Control PID Loop – Airspeed sensor_
 
-### Altitude and Throttle Control – In The Code
+## Altitude and Throttle Control – In The Code
 
 In the PIC pilot software, altitude control is dependent on a PID loop. Currently, the integral term is implemented, but unused. On the other hand, the throttle control only uses the proportional term and the integral term. The derivative term is negligible. Currently, the integral term is unused (for SPIKE) and thus only the proportional term is used. The function responsible for the PID control of the altitude is:
 
@@ -156,13 +156,13 @@ This function is responsible for the throttle control of the plane. It contains 
 
 The two parameters used to call the function are the setpoint and the sensor output. These are then used to calculate the corresponding error.
 
-### Total PID Control Overview
+## Total PID Control Overview
 
 The total control diagram can be approximated with the flow chart below:
 
-[Image]
+![Total PID System](http://i.imgur.com/mQi5zdb.png)
 
-### Tuning PID Loops
+## Tuning PID Loops
 
 As explained above, PID loops keep unstable systems stable via input through (primarily) electronic means. In order to do so, one must analyze the transfer functions of the system and determine PID control gains, or more practically develop these gains from empirically testing the system.
 
@@ -182,7 +182,7 @@ As a general rule, flying a vehicle requires minimal overshoot and maximum distu
 
 The tuning procedure is as follows:
 
-1. 1)Begin with roll. Increase the proportional gain until the plane oscillates with a constant period and amplitude.
-2. 2)Retrieve the data, plot it in excel and determine the period of oscillation (Tu­). The proportional gain at which the vehicle began to oscillate is the Ultimate Gain (Ku). Use the above chart to determine the appropriate gain values.
-3. 3)Reset all the gains. Repeat steps 1 and 2 for pitch and yaw (if need be).
-4. 4)Repeat steps 1 and 2, but with all the calculated gains running on the system. This step will fine tune all the values since pitch, roll, and yaw are interdependent. You will only need to repeat this step, whenever making changes to the PID setup or any crucial component on the system itself.
+1. Begin with roll. Increase the proportional gain until the plane oscillates with a constant period and amplitude.
+2. Retrieve the data, plot it in excel and determine the period of oscillation (Tu­). The proportional gain at which the vehicle began to oscillate is the Ultimate Gain (Ku). Use the above chart to determine the appropriate gain values.
+3. Reset all the gains. Repeat steps 1 and 2 for pitch and yaw (if need be).
+4. Repeat steps 1 and 2, but with all the calculated gains running on the system. This step will fine tune all the values since pitch, roll, and yaw are interdependent. You will only need to repeat this step, whenever making changes to the PID setup or any crucial component on the system itself.
