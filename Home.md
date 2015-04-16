@@ -17,7 +17,8 @@ This site is to document all the functions and required background knowledge abo
 6. [Direct Memory Access (DMA)](./DMA)
 7. [Inter-Interchip Communication (I2C)](./I2C)
 8. [Datalink](./Datalink)
-9. [Sensors and Peripherals](./Sensors-And-Peripherals)
+9. [Analog-to-Digital Converter (ADC)](./ADC)
+10. [Sensors and Peripherals](./Sensors-And-Peripherals)
     1. [GPS()](./)
     2. [IMU (VectorNav-100)](./VectorNac-100)
     3. [Altimeter ()](./)
@@ -27,10 +28,10 @@ This site is to document all the functions and required background knowledge abo
     7. Sonar (To be implemented)
     8. Voltage Sensor (To be implemented)
     9. Airspeed Sensor (To be implemented)
-10. [Attitude Control](./Attitude_Control)
-11. [Path Management](./Path_Management)
-12. [List of Functions](./List_Of_Functions)
-13. [FAQ - WIP](./FAQ)
+11. [Attitude Control](./Attitude_Control)
+12. [Path Management](./Path_Management)
+13. [List of Functions](./List_Of_Functions)
+14. [FAQ - WIP](./FAQ)
 
 ### Background Reading
 * Information on Model Aircraft: http://adamone.rchomepage.com/guide.htm
