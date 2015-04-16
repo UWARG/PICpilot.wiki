@@ -11,6 +11,7 @@ The letters "PID" stand for:
 PI systems are usually more common than PID systems. Nonetheless, a common PID system would look like this:
 
  [Image]
+
  _A common PID control loop_
 
 In a PID system, the input, r(t), is compared with the output, y(t), in the time domain. The subtraction between these two values yields the error, e(t). The error is then fed into the PID modules. Note each module contains a constant Kd, Kp, Ki. These are scaling factors. They determine the proportions in which each module adds together.
