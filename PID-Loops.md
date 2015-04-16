@@ -168,7 +168,7 @@ As explained above, PID loops keep unstable systems stable via input through (pr
 
 The empirical method which WARG employs in the PID tuning is called the [Zieger-Nichols Method](http://en.wikipedia.org/wiki/Ziegler%E2%80%93Nichols_method). This method involves a tuning procedure with the assistance of the following chart:
 
-| **Control Type** | **K**** p **|** K ****i** | **K**** d** |
+| *Control Type* | *Kp* | *Ki* | *Kd* |
 | --- | --- | --- | --- |
 | P | 0.5Ku | - | - |
 | PI | 0.45Ku | 1.2Kp/Tu | - |
