@@ -12,10 +12,10 @@ For the UART communication protocol, the baud rate is equivalent to the bit rate
 
 Although UART can be used in both 8 bit mode and 16 bit mode, the PICpilot uses the 8 bit mode of communication as displayed below.
 
--
-  1. 1)First a start bit is sent
-  2. 2)The message is then relayed in series
-  3. 3)The stop bit(s) are then sent. (There can be 1 or 2 stop bits)
+
+1. First a start bit is sent
+2. The message is then relayed in series
+3. The stop bit(s) are then sent. (There can be 1 or 2 stop bits)
 
 The stop and end bits indicate the beginning and the end of communication.
 
