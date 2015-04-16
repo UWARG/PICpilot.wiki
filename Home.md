@@ -1,4 +1,4 @@
-# **Welcome to the Fixed-Wing-Autopilot wiki!**
+# **Welcome to the PicPilot wiki!**
 
 This site is to document all the functions and required background knowledge about the autopilot system.
 
