@@ -1,277 +1,181 @@
-Direct Memory Access (or DMA), is a microcontroller feature, which allows peripheral interfaces to directly access memory, completely bypassing the CPU. The CPU only needs to setup the transfer of data. The rest of the process is done without it.
+I2C stands for Inter-Integrated Circuit. It is pronounced "I-two-C" or "I-squared-C". It is similar to SPI, with the exception that it does not require a slave select line. All communication takes place on one data line, and one clock line. I2C is a _synchronous_ method of communication, indicating that a clock line is present. Once again, I2C is a protocol for chips to be able to communicate between one another through serial connections (data on a single wire). It cannot operate in full duplex mode, unlike SPI. This means that both chips take turns transmitting and receiving and cannot do so at the same time. The minimum hardware requirements include a clock line (SCL), a data line (SDA), and both lines connected to Vdd via a pull-up resistor. The connections should looks like this:
 
-DMA is a commonly used in graphic, network, and sound cards. More importantly, it is used in multi-core processors, which is essentially the usage of DMA in the PICpilot.
+![Multiple Slave Setup](http://i.imgur.com/9Uqg27B.png)
 
-One DMA cycle follows this procedure:
+This protocol is extremely simple from a hardware point of view. However, it is significantly slower than SPI, which is the main disadvantage. If you require high speed communication, I2C is not the best choice.
 
-![DMA Cycle](http://i.imgur.com/5dBPCdc.png)
+In a similar fashion to SPI, I2C also has Master and Slave devices. I2C protocol dictates that the master must always initialize communication.
 
-In the PICpilot, the only peripheral that uses DMA is the SPI interface, although many other ones are supported.
+There are two types of messages that a master device can send. It can be a read or a write message. Both messages are similar in structure; however, the read message requires the slave to respond, whereas the write message does not.
 
-When a DMA transfer occurs, first a peripheral makes a request to the DMA controller (based on a predefined channel number). The request causes the DMA controller to read or write to a preconfigured peripheral address. Once this is completed, the DMA controller writes the data to the DPSRAM location (this is RAM dedicated to the DMA controller) or reads from it. The direction in which this transfer occurs depends on the register value corresponding to the predefined settings of the DMA controller.
+The write message is structured in the following order:
 
-In the PICpilot, the Direct Memory Access module is constantly active through the SPI1 module. This means that the data transmission is continuous between both chips. Essentially, when this process is continuous it provides a way to share global variables between two physical microcontrollers simultaneously. This is how path data gets transmitted to the attitude manager. The path data is made global between the two chips.
+1. Start condition is specified on SDA and SCL (depends on the settings but typically involves the master pulling the data line low, shortly followed by the clock line being pulled low)
+2. An 8-bit message is then sent, which contains a 7-bit (unique) identifying address, which determines what slave will engage in the data transfer. The 8th bit of the message is a read or write bit. When the bit is low (0), this indicates a write. When the bit is high (1), this indicates a read. In this scenario, we express the write bit (0).
+3. The master waits for an acknowledgment from the slave. The acknowledgment is the slave pulling the data line low (0), while the master listens. If the acknowledgment is not received, there is likely a problem with the device or the connection.
+4. At this point data is written 8 bits at a time, until the stop condition is expressed by the master. After each bit, the slave must acknowledge (ACK).
+5. The stop condition is expressed. (SDA is pulled low, then the SCL is pulled high and it stops pulsing. The SDA is then also pulled high.)
 
-It should be noted that DMA is also used between the path manager chip and the GPS.
+The read message is very similar to the write message. The start condition and the first byte (address and write bit) must always be present. If a read condition is to exist, a repeated restart must be executed followed by the address of the slave with the read bit (1). The second byte/message may be a command message. Following the message, for the next 8 bytes, the master will expect a response to the command.
 
-On the PIC microcontroller, the DMA must only be initialized. The DMA controller continues operation automatically without direct processor input. The code to initialize the interface is below.
+Assuming that the write message from above was never stopped, the read message would be as follows:
+
+1. Execute a repeated restart.
+2. Send the slave address with a read bit (1).
+3. The slave will respond with 8 bits of data. These 8 bits of data depend on the message sent prior to the repeated restart.
+4. The master will not acknowledge (Yes I know, laugh all you want)
+5. The stop condition or a repeated restart is executed.
+
+A visual depiction of a common I2C message is below:
+
+![I2C Message](http://i.imgur.com/Kv0nULC.png)
+
+On the PICpilot, the only I2C peripheral currently in use is the altimeter. The altimeter is connected to the path managing chip.
 
 ## In the code
 
-In order to transfer data using DMA, both chips must have been initialized. In the PICpilot, only the DMA interface is initialized for data transfer between the GPS and the Path Management Chip (PM Chip), as well as the PM Chip and the Attitude Management Chip (AM Chip). Both of these connections are enabled using SPI (see previous section).
+The initialization of I2C on the dspic33fj256710a is very simple. There are only a few necessary choices to make:
 
-The GPS continuously sends data as soon as it is plugged in. It sends data in the following data format:
+    I2C2CONbits.A10M = 0;   //7 bit address mode
 
-    typedef struct _GPSData {
+    I2C2CONbits.DISSLW = 1; //Slew Rate control disabled for 100KHz
 
-        long double latitude;  //8 Bytes
+    I2C2CONbits.SMEN = 0;   //Do NOT use SMBus voltage configuration
 
-        long double longitude; //8 Bytes
+    ///I2C1BRG  - BAUD RATE GENERATOR
 
-        float time;     //4 Bytes
+    ///MPL3115A2 requires Max 4MHz
 
-        float speed;
+    I2C2BRG = 19;           //~118KHz clock rate; FCY = 4MHz
 
-        int altitude;
+    //Enable the I2C module
 
-        int heading;
- 
-        char satellites;    //1 Byte
+    I2C2CONbits.I2CEN = 1;
 
-        char positionFix;
+As you can see, there are only a few important distinctions to make. Firstly, you can have a 10 bit addressing mode or a 7 bit addressing mode. On the PICpilot we use the 7 bit mode.
 
-    } GPSData;
+Secondly, the clock rate is set via the I2C2BRG register. This could be upgraded to a faster communication speed in the future. The I2C module is then enabled.
 
-In order to properly configure this connection the following code is used:
+At this point reading and writing can take place. The function to do so is called _sendMessage()_:
 
-    GPSData gpsData __attribute__((space(dma)));
+    char sendMessage(char devAddress, char address, char\* data, char length, char rw)
 
-    /*
+    {
 
-     *
+        char rData = 0;
 
-     */
+        I2CIdle();
 
-    void __attribute__((__interrupt__, no_auto_psv)) _DMA2Interrupt(void){
+        I2C2CONbits.SEN = 1;  //Send Start condition
 
-        newGPSDataAvailable = 1;
+        I2CIdle();
 
-        IFS1bits.DMA2IF = 0;// Clear the DMA0 Interrupt Flag
+        //SET Slave Address & write (Address shifted one bit left and then the write(0) bit is added)
 
-    }
+        I2C2TRN = devAddress << 1; //If reading, the read process is specified after the dummy bytes.
 
-    void init_DMA2(){
+        if (rw == READ) //If in reading mode
 
-        IFS1bits.DMA2IF = 0;
+        {
 
-        IEC1bits.DMA2IE = 1;
-
-        DMA2CONbits.AMODE = 0b00; //Register Indirect Mode
-
-        DMA2CONbits.DIR = 0; //Transfer from SPI to DSPRAM
-
-        DMA2CONbits.MODE = 0b00; //Transfer continuously
-
-        DMA2CONbits.SIZE = 1; //Transfer bytes (8 bits)
-
-        DMA2STA = __builtin_dmaoffset(&gpsData); //Primary Transfer Buffer
-
-        DMA2PAD = (volatile unsigned int) &SPI2BUF; //Peripheral Address
-
-        DMA2CNT = sizeof(GPSData) - 1; //+1 for checksum //DMA Transfer Count Length
-
-        DMA2REQ = 0b0100001; //IRQ code for SPI2
-
-        DMA2CONbits.CHEN = 1; //Enable the channel
-
-    }
-
-Note how a block of memory ("GPSData") is reserved for the incoming data from the GPS unit.  The register values are configured as follows:
-
-| Register | Value | Function |
-| --- | --- | --- |
-| DMA2CONbits.AMODE | 0 | This enables Register Indirect with Post Increment Mode. This enables data to be stored in chunks one after another (incremented locations). |
-| DMA2CONbits.DIR | 0 | This indicates the direction that data travels on the bus. In this case, the data is always _incoming_. Therefore, it is copied from the SPI interface to the DSPRAM. |
-| DMA2CONbits.MODE | 0 | This indicates if the transfer occurs a single time, or continuously, and whether a ping pong buffer should be used. It is currently enabled for continuous usage without a ping pong buffer. |
-| DMA2CONbits.SIZE | 1 | Indicates if each DMA transfer is 8 bits or 16 bits. In this case, it is 8 bits. |
-| DMA2STA | &gpsData with an added DMA offset | This indicates where the primary buffer is located. This memory block was initialized at the beginning of the above code snippet, where "space(dma)" is called. |
-| DMA2PAD | &SPI2BUF | This stores the referenced location from where the data is obtained. (This DMA channel will use the SPI2 buffer to get the data). |
-| DMA2CNT | Number of bytes in GPSData - 1 | This is a counter variable, which indicates the number of transfers that need to be completed per DMA request. |
-| DMA2REQ | 0b0100001 | This is the IRQ (Interrupt Request) code for the SPI2 interface. This allows the peripheral to send an interrupt request to the DMA controller instead of the CPU. |
-| DMA2CONbits.CHEN | 1 | Enables the DMA channel. |
-
-On the other hand, the setup between the PM chip and the AM chip is slightly different. These two chips communicate with each other simultaneously through the SPI1 interface. The code controlling the initialization found in InterchipDMA.c/.h.
-
-The data being sent to the PM chip from the AM chip is in the form of:
-
-    typedef struct _AMData {
-
-        WaypointWrapper waypoint;
-
-        float pathGain;
-
-        float orbitGain;
-
-        float calibrationHeight;
-
-        char command;
-
-        char checksum;
-
-    } AMData;
-
-Vice-versa, the data being sent to the AM chip from the PM chip is in the form of:
-
-    typedef struct _PMData {
-
-        float time;     //4 Bytes   -  hhmmss.ssss
-
-        long double latitude;  //8 Bytes - ddd.mmmmmm
-
-        long double longitude; //8 Bytes - ddd.mmmmmm
-
-        float speed;    //KM/H
-
-        float altitude;
-
-        int sp_Altitude; // Meters
-
-        int heading;  //Degrees
-
-        int sp_Heading; //Degrees
-
-        char satellites;    //1 Byte
-
-        char positionFix;   //0 = No GPS, 1 = GPS fix, 2 = DGSP Fix
-
-        char targetWaypoint;
-
-        char batteryLevel;
-
-     } PMData;
-
-The initialization process is extremely similar for both chips (PM and AM). Each chip requires a DMA channel to read the incoming data, as well as to write the outgoing data. As a result, both the AM chip and the PM chip have the same setup with a few different variables names:
-
-    void __attribute__((__interrupt__, no_auto_psv)) _DMA0Interrupt(void){
-
-    #if !PATH_MANAGER
-
-        if (!transmitInitialized){
-
-            transmitInitialized = 1;
-
-            DMA1REQbits.FORCE = 1;
-
-        while (DMA1REQbits.FORCE == 1);
+            rData = readMessage(devAddress, address);
 
         }
 
-    #endif
+        else //Otherwise go into writing mode
 
-        newDataAvailable = 1;
+        {
 
-        IFS0bits.DMA0IF = 0;// Clear the DMA0 Interrupt Flag
-
-    }
-
-    void __attribute__((__interrupt__, no_auto_psv)) _DMA1Interrupt(void){
-
-        IFS0bits.DMA1IF = 0;// Clear the DMA0 Interrupt Flag
-
-    }
-
-    void init_DMA0(){
-
-        IFS0bits.DMA0IF = 0;
-
-        IEC0bits.DMA0IE = 1;
-
-        IPC1bits.DMA0IP = 7; //Highest Priority
-
-        DMACS0 = 0; //Clear any IO error flags
-
-        DMA0CONbits.DIR = 0; //Transfer from SPI to DSPRAM
-
-        DMA0CONbits.AMODE = 0b00; //With post increment mode
-
-        DMA0CONbits.MODE = 0b00; //Transfer continuously
-
-        DMA0CONbits.SIZE = 0; //Transfer words (16 bits)
- 
-    #if PATH_MANAGER
-
-        DMA0STA = __builtin_dmaoffset(&amData); //Primary Transfer Buffer
-
-    #else
-
-        DMA0STA = __builtin_dmaoffset(&pmData); //Primary Transfer Buffer
-
-    #endif
-
-        DMA0PAD = (volatile unsigned int) &SPI1BUF; //Peripheral Address
-
-        DMA0CNT = PATH_MANAGER?(sizeof(AMData)/2 + sizeof(AMData) % 2 - 1):(sizeof(PMData)/2 + sizeof(PMData) % 2 - 1); //+1 for checksum //DMA Transfer Count Length
-
-        DMA0REQ = 0x000A;//0b0100001; //IRQ code for SPI1
-
-        DMA0CONbits.CHEN = 1; //Enable the channel
-
-    }
-
-    void init_DMA1(){
-
-        IFS0bits.DMA1IF = 0;
-
-        IEC0bits.DMA1IE = 1;
-
-        IPC3bits.DMA1IP = 7;
-
-        DMACS1 = 0; //Clear any IO error flags
-
-        DMA1CONbits.DIR = 1; //Transfer from DSPRAM to SPI
-
-        DMA1CONbits.AMODE = 0b00; //Without post increment mode
-
-        DMA1CONbits.MODE = 0b00; //Transfer continuously, ping ponging between buffers
-
-        DMA1CONbits.SIZE = 0; //Transfer words (16 bits)
-
-    #if PATH_MANAGER
-
-        DMA1STA = __builtin_dmaoffset(&pmData); //Primary Transfer Buffer
-
-    #else
-
-        DMA1STA = __builtin_dmaoffset(&amData); //Primary Transfer Buffer
-
-    #endif
-
-        DMA1PAD = (volatile unsigned int) &SPI1BUF; //Peripheral Address
-
-        DMA1CNT = PATH_MANAGER?(sizeof(PMData)/2 + sizeof(PMData) % 2 - 1):(sizeof(AMData)/2 + sizeof(AMData) % 2 - 1); //+1 for checksum //DMA Transfer Count Length
-
-        DMA1REQ = 0x000A;//0b0100001; //IRQ code for SPI1
-
-        DMA1CONbits.CHEN = 1; //Enable the channel
-
-    }
-
-The above code is very similar to the first example with the GPS. The differences include the direction of data transfer, the buffer variables, the IRQ codes, as well as the 16 bit mode interfacing.
-
-Also, in order to initialize transfer, the SPI master must send the first packet. This is evident in the DMA0 interrupt routine:
-
-    #if !PATH\_MANAGER
-
-        if (!transmitInitialized){
-
-            transmitInitialized = 1;
-
-            DMA1REQbits.FORCE = 1;
-
-        while (DMA1REQbits.FORCE == 1);
+           writeMessage(address,data, length);
 
         }
 
-     #endif
+        I2CIdle();
 
-A DMA request is forced by setting the DMA1REQbits.FORCE bit to 1. The following sets of data do not need to be forced, they happen automatically (since continuous mode was enabled).
+        I2C2CONbits.PEN = 1; //Send Stop condition
+
+        I2CIdle();
+
+        return rData;
+
+    }
+
+In the above code, the I2CIdle(); command is a while loop, which waits until the module is ready to transmit:
+
+    while((I2C2CON & 0x1F ) || I2C2STATbits.TRSTAT == 1);
+
+In the code, it is evident that the start condition is asserted (using control register 2), followed by loading the device address and the write bit into the _I2C2TRN_ transmit buffer. At this point the read or write functions are executed, depending on the request, before finally sending the stop condition.
+
+The write command is extremely simple. It simply loops through the data, waiting for an acknowledgment after each one.
+
+    void writeMessage(char address, char\* data, char length)
+
+    {
+
+        I2CIdle();
+
+        I2C2TRN = address;  //Then after it is free, write the address.
+
+        //Write each byte of data
+
+        int i = 0;
+
+        for(i = 0; i < length; i++)
+
+        {
+
+            I2CIdle();//Check until transmition was completed
+
+            I2C2TRN = (char)data[i];
+
+        }
+
+    }
+
+Note, that the register address is first specified, followed by the iteration of bits that is sent to the buffer.
+
+On the contrary the read message is a bit more complicated:
+
+    char readMessage(char devAddress, char address)
+
+    {
+
+        I2CIdle();
+
+        I2C2TRN = address;  //Then after it is free, write the local address.
+
+        I2CIdle(); //Wait until acknowledge is sent from the slave
+
+        I2C2CONbits.RSEN = 1; //Resend the start condition
+
+        I2CIdle(); //Wait until acknowledge is sent from the slave
+
+        I2C2TRN = (devAddress << 1) + 1; //Shift and add the read bit(1) - Prep for restart
+
+        I2CIdle(); //Wait until acknowledge is sent from the slave
+
+        ///THE MESSAGE FROM THE SLAVE IS SENT HERE
+
+        I2C2CONbits.RCEN = 1; //Enable receive mode
+
+        I2CIdle(); //Wait until all 8 bits have been acquired
+
+        while (I2C2STATbits.RBF != 1);
+
+        char data = I2C2RCV;
+
+        //Send back a NACK
+
+        I2C2CONbits.ACKDT = 1; //Send NACK
+
+        I2C2CONbits.ACKEN = 1; //Start the acknowledge sequence
+
+        I2CIdle(); //Wait until done
+
+        return data;
+
+    }
+
+The register address is sent, which is followed by a restart condition. Then the device address is sent, BUT this time, the read bit is sent. At this point, the master enables receiving and waits until all data is received. A NACK (Not Acknowledgement) is sent prior to returning the data.
+
+The device and register addresses depend on the device and its functionality.
