@@ -13,3 +13,5 @@ There are four sensors used in the original design of the aircraft. A GPS (Globa
 The outputs from the system include pictures and potentially video, telemetry data, and a functioning aircraft (with moving flaps, elevators, rudder, and ailerons).
 
 This document only covers the PICpilot, however a system overview of a previously fully assembled system will be described in this section. In the past, the PICpilot has been expanded into a larger and more sophisticated system as seen below.
+
+![Sample Autopilot System Integration](http://i.imgur.com/GnhOY3N.png)
