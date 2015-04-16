@@ -28,8 +28,7 @@ This site is to document all the functions and required background knowledge abo
     7. [Ultrasonic Sensor (To be implemented)](./Sensors-And-Peripherals#ultrasonic-sensor-wip)
 11. [Attitude Control](./Attitude-Control)
 12. [Path Management](./Path-Management)
-13. [List of Functions](./List-Of-Functions)
-14. [FAQ - WIP](./FAQ)
+13. [FAQ - WIP](./FAQ)
 
 ### Background Reading
 * Information on Model Aircraft: http://adamone.rchomepage.com/guide.htm
