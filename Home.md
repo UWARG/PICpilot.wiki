@@ -26,9 +26,9 @@ This site is to document all the functions and required background knowledge abo
     5. [RC Receiever (EzUHF)](./Sensors-And-Peripherals#rc-receiver-ezuhf)
     6. [Airspeed Sensor (To be implemented)](./Sensors-And-Peripherals#airspeed-sensor-wip)
     7. [Ultrasonic Sensor (To be implemented)](./Sensors-And-Peripherals#ultrasonic-sensor-wip)
-11. [Attitude Control](./Attitude_Control)
-12. [Path Management](./Path_Management)
-13. [List of Functions](./List_Of_Functions)
+11. [Attitude Control](./Attitude-Control)
+12. [Path Management](./Path-Management)
+13. [List of Functions](./List-Of-Functions)
 14. [FAQ - WIP](./FAQ)
 
 ### Background Reading
