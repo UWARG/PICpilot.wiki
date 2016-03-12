@@ -1,1 +1,2 @@
-No questions here yet.
+Q: Who's the real wizard though?
+A: Chris
