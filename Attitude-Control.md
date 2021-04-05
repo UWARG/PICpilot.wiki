@@ -36,7 +36,7 @@ PID control works on the basis of minimizing error. The majority of the attitude
 
 All the PID loop code can be found in the _OrientationControl.c_ file. It is called from the AttitudeManager.c code.
 
-###Altitude
+### Altitude
 
 The altitude is controlled through a standard PID loop. This can be found in the code:
 
@@ -52,7 +52,7 @@ The altitude is controlled through a standard PID loop. This can be found in the
 
 Logically, the pitch angle is determined from the desired altitude. If the plane is too low, the pitch angle will be positive (up). If the plane is too high, the pitch angle will be negative (down). The pitch angle is then checked to be within "safety limits".
 
-###Throttle
+### Throttle
 
 Like the altitude PID loop, the throttle also has PID loop, which is also based on the altitude:
 
@@ -72,7 +72,7 @@ Like the altitude PID loop, the throttle also has PID loop, which is also based 
 
 Logically, if the plane needs to climb, you need to increase the throttle (otherwise it will stall due to low airspeed). Likewise, if the plane needs to reduce its altitude, to prevent high airspeeds, the plane decreases the throttle. If the plane is perfectly positioned, a constant throttle is maintained as per the _sp\_ThrottleRate_ variable. Once again, the throttle is limited within the legal limits of the throttle (to ensure the throttle doesn't become negative or larger than 100%).
 
-###Heading
+### Heading
 
 The heading control code looks as such:
 
@@ -104,7 +104,7 @@ The first two while loops take into account any angle overflow or underflow, in 
 
 Once again the roll value is limited to a reasonable value, to prevent excessive maneuvers.
 
-###Angles
+### Angles
 
 The code to maintain the angular roll and pitch of the aircraft look as such (one statement for each):
 
@@ -112,7 +112,7 @@ The code to maintain the angular roll and pitch of the aircraft look as such (on
 
 Note that depending on the on the input angles, the output is a "rate". It is an angular rate. In other words, if the difference between the setpoint and the output is large, the angular rate will also be large.
 
-###Angular Rate
+### Angular Rate
 
 The result from the angular PID loop gives rise to the angular rate PID loop. This loop is often acknowledged as a stabilizing system, where small quick vibrations are accounted for.
 
