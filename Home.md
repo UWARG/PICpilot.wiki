@@ -11,7 +11,7 @@ This site is to document all the functions and required background knowledge abo
     6. [Project Files](./Project-Files)
     7. [Coding Format](./Coding-Format)
 2. [PID Loops](./PID-Loops)
-3. [PWM I/O](./PWM-I/O)
+3. [PWM I/O](./PWM-I-O)
 4. [Universal Asynchronous Receive/Transmit (UART)](./UART)
 5. [Serial Peripheral Interface (SPI)](./SPI)
 6. [Direct Memory Access (DMA)](./DMA)
